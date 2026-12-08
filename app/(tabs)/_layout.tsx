@@ -36,7 +36,9 @@ const TabLayout = () => {
           elevation: 0
         },
         tabBarItemStyle: {
-          paddingVertical: tabBar.height / 2 - tabBar.iconFrame / 1.6
+          paddingVertical: tabBar.height / 2 - tabBar.iconFrame / 1.6,
+          height: tabBar.height,
+          borderRadius: tabBar.radius
         },
         tabBarIconStyle: {
           width: tabBar.iconFrame,
@@ -53,7 +55,7 @@ const TabLayout = () => {
             options={{
               title: tab.title,
               tabBarIcon: ({ focused }) => (
-                <TabIcon focused={focused} icon={tab.icons} />
+                <TabIcon focused={focused} icon={tab.icon} />
               )
             }}
           />
