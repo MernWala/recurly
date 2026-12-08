@@ -29,6 +29,7 @@ const TabLayout = () => {
           position: 'absolute',
           bottom: Math.max(insets.bottom, tabBar.horizontalInset),
           height: tabBar.height,
+          paddingBottom: 0,
           marginHorizontal: tabBar.horizontalInset,
           borderRadius: tabBar.radius,
           backgroundColor: colors.primary,
