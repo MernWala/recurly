@@ -283,7 +283,7 @@
   }
 
   .auth-field {
-    @apply gap-2;
+    @apply gap-1;
   }
 
   .auth-label {
