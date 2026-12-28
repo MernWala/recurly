@@ -35,9 +35,9 @@ export default function Index() {
         ListHeaderComponent={() => (
           <React.Fragment>
             <View className="home-header">
-              <View className="home-user flex-1">
+              <View className="home-user">
                 <Image source={avatarSource} className="home-avatar" />
-                <Text className="home-user-name min-w-0 flex-1">{displayName}</Text>
+                <Text className="home-user-name">{displayName}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"
