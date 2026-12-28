@@ -27,6 +27,7 @@ const TabLayout = () => {
 
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarLabelVisibilityMode: 'unlabeled',

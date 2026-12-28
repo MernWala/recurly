@@ -1,5 +1,6 @@
+import ScreenTitle from "@/components/ScreenTitle";
 import SubscriptionCard from "@/components/SubscriptionCard";
-import { HOME_SUBSCRIPTIONS } from "@/constants/data";
+import { useSubscriptions } from "@/hooks/useSubscriptions";
 import { styled } from "nativewind";
 import React, { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View, KeyboardAvoidingView, Platform } from "react-native";
@@ -8,14 +9,15 @@ import { SafeAreaView as RNSafeAreaView } from "react-native-safe-area-context";
 const SafeAreaView = styled(RNSafeAreaView);
 
 const Subscription = () => {
+  const subscriptions = useSubscriptions();
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedSubscriptionId, setExpandedSubscriptionId] = useState<string | null>(null);
 
   const filteredSubscriptions = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return HOME_SUBSCRIPTIONS;
+    if (!query) return subscriptions;
 
-    return HOME_SUBSCRIPTIONS.filter((subscription) =>
+    return subscriptions.filter((subscription) =>
       [
         subscription.name,
         subscription.category,
@@ -26,7 +28,7 @@ const Subscription = () => {
       ]
         .some((value) => value?.toLowerCase().includes(query) ?? false),
     );
-  }, [searchQuery]);
+  }, [searchQuery, subscriptions]);
 
   return (
     <SafeAreaView className="flex-1 bg-background p-5">
@@ -43,7 +45,7 @@ const Subscription = () => {
           contentContainerClassName="pb-30"
           ListHeaderComponent={
             <View>
-              <Text className="mb-5 text-3xl font-sans-bold text-primary">Subscriptions</Text>
+              <ScreenTitle title={"Subscriptions"} key={2} />
               <View className="mb-4 flex-row items-center rounded-2xl border border-border bg-card px-4">
                 <TextInput
                   accessibilityLabel="Search subscriptions"
@@ -74,7 +76,7 @@ const Subscription = () => {
           }
           ListEmptyComponent={
             <Text className="home-empty-state">
-              {HOME_SUBSCRIPTIONS.length === 0
+              {subscriptions.length === 0
                 ? "No subscriptions yet."
                 : "No subscriptions match your search."}
             </Text>

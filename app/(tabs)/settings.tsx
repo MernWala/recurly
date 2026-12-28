@@ -1,10 +1,11 @@
 import { useClerk } from '@clerk/expo'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView as RNSafeAreaView } from "react-native-safe-area-context";
 import { styled } from 'nativewind';
 import { colors } from '@/constants/theme'
+import ScreenTitle from '@/components/ScreenTitle';
 const SafeAreaView = styled(RNSafeAreaView)
 
 const Settings = () => {
@@ -27,22 +28,29 @@ const Settings = () => {
 
   return (
     <SafeAreaView className='bg-background flex-1 p-5'>
-      <Text>Settings</Text>
-      <View style={styles.actions}>
-        {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
-        <Pressable
-          accessibilityRole="button"
-          disabled={isSigningOut}
-          onPress={handleSignOut}
-          style={({ pressed }) => [
-            styles.signOutButton,
-            pressed && styles.pressed,
-            isSigningOut && styles.disabled,
-          ]}
-        >
-          <Text style={styles.signOutText}>{isSigningOut ? 'Signing out...' : 'Log out'}</Text>
-        </Pressable>
-      </View>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+      >
+        <View>
+          <ScreenTitle title='Settings' key={'3'} />
+          <View style={styles.actions}>
+            {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+            <Pressable
+              accessibilityRole="button"
+              disabled={isSigningOut}
+              onPress={handleSignOut}
+              style={({ pressed }) => [
+                styles.signOutButton,
+                pressed && styles.pressed,
+                isSigningOut && styles.disabled,
+              ]}
+            >
+              <Text style={styles.signOutText}>{isSigningOut ? 'Signing out...' : 'Log out'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
