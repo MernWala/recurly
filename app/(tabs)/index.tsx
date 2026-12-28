@@ -1,24 +1,31 @@
 import ListHeadings from "@/components/ListHeadings";
 import SubscriptionCard from "@/components/SubscriptionCard";
 import UpcomingSubscriptionCard from "@/components/UpcomingSubscriptionCard";
-import { HOME_BALANCE, HOME_SUBSCRIPTIONS, HOME_USER, UPCOMING_SUBSCRIPTIONS } from "@/constants/data";
+import { HOME_BALANCE, HOME_SUBSCRIPTIONS, UPCOMING_SUBSCRIPTIONS } from "@/constants/data";
 import { icons } from "@/constants/Icons";
 import images from "@/constants/images";
 import { formatCurrency } from "@/libs/util";
+import { useUser } from "@clerk/expo";
 import dayjs from "dayjs";
 import { styled } from 'nativewind';
 import React, { useState } from "react";
-import { FlatList, Image, Text, View } from "react-native";
+import { FlatList, Image, Pressable, Text, View } from "react-native";
 import { SafeAreaView as RNSafeAreaView } from "react-native-safe-area-context";
+import CreateSubscriptionModal from "@/components/CreateSubscriptionModal";
 const SafeAreaView = styled(RNSafeAreaView)
 
 export default function Index() {
+  const { isLoaded, user } = useUser();
   const [expandedSubscriptionId, setExpandedSubscriptionId] = useState<string | null>(null);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>(HOME_SUBSCRIPTIONS);
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const displayName = user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || (isLoaded ? "My account" : "Loading profile...");
+  const avatarSource = user?.imageUrl ? { uri: user.imageUrl } : images.avatar;
 
   return (
     <SafeAreaView className="flex-1 bg-background p-5">
       <FlatList
-        data={HOME_SUBSCRIPTIONS}
+        data={subscriptions}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         extraData={expandedSubscriptionId}
@@ -28,11 +35,18 @@ export default function Index() {
         ListHeaderComponent={() => (
           <React.Fragment>
             <View className="home-header">
-              <View className="home-user">
-                <Image source={images.avatar} className="home-avatar" />
-                <Text className="home-user-name">{HOME_USER.name}</Text>
+              <View className="home-user flex-1">
+                <Image source={avatarSource} className="home-avatar" />
+                <Text className="home-user-name min-w-0 flex-1">{displayName}</Text>
               </View>
-              <Image source={icons.add} className="home-add-icon" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Create subscription"
+                onPress={() => setIsCreateModalVisible(true)}
+                hitSlop={8}
+              >
+                <Image source={icons.add} className="home-add-icon" />
+              </Pressable>
             </View>
 
             <View className="home-balance-card">
@@ -69,6 +83,13 @@ export default function Index() {
             onPress={() => setExpandedSubscriptionId((currentId) => currentId === item.id ? null : item.id)}
           />
         )}
+      />
+      <CreateSubscriptionModal
+        visible={isCreateModalVisible}
+        onClose={() => setIsCreateModalVisible(false)}
+        onCreate={(subscription) => {
+          setSubscriptions((current) => [subscription, ...current]);
+        }}
       />
     </SafeAreaView>
   );
