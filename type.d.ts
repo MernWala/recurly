@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from "react-native";
+import type { Href } from "expo-router";
 
 declare global {
   interface AppTab {
@@ -50,6 +51,7 @@ declare global {
 
   interface ListHeadingProps {
     title: string;
+    href?: Href;
   }
 }
 

@@ -1,23 +1,27 @@
+import CreateSubscriptionModal from "@/components/CreateSubscriptionModal";
 import ListHeadings from "@/components/ListHeadings";
 import SubscriptionCard from "@/components/SubscriptionCard";
 import UpcomingSubscriptionCard from "@/components/UpcomingSubscriptionCard";
-import { HOME_BALANCE, HOME_SUBSCRIPTIONS, UPCOMING_SUBSCRIPTIONS } from "@/constants/data";
+import { HOME_BALANCE } from "@/constants/data";
 import { icons } from "@/constants/Icons";
 import images from "@/constants/images";
+import { useSubscriptions } from "@/hooks/useSubscriptions";
+import { useUpcomingSubscriptions } from "@/hooks/useUpcomingSubscriptions";
 import { formatCurrency } from "@/libs/util";
+import { addSubscription } from "@/store/subscription";
 import { useUser } from "@clerk/expo";
 import dayjs from "dayjs";
 import { styled } from 'nativewind';
 import React, { useState } from "react";
 import { FlatList, Image, Pressable, Text, View } from "react-native";
 import { SafeAreaView as RNSafeAreaView } from "react-native-safe-area-context";
-import CreateSubscriptionModal from "@/components/CreateSubscriptionModal";
 const SafeAreaView = styled(RNSafeAreaView)
 
 export default function Index() {
   const { isLoaded, user } = useUser();
+  const subscriptions = useSubscriptions();
+  const upcomingSubscriptions = useUpcomingSubscriptions();
   const [expandedSubscriptionId, setExpandedSubscriptionId] = useState<string | null>(null);
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(HOME_SUBSCRIPTIONS);
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const displayName = user?.fullName || user?.username || user?.primaryEmailAddress?.emailAddress || (isLoaded ? "My account" : "Loading profile...");
   const avatarSource = user?.imageUrl ? { uri: user.imageUrl } : images.avatar;
@@ -25,7 +29,7 @@ export default function Index() {
   return (
     <SafeAreaView className="flex-1 bg-background p-5">
       <FlatList
-        data={subscriptions}
+        data={subscriptions.slice(0, subscriptions.length > 4 ? 4 : subscriptions.length)}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         extraData={expandedSubscriptionId}
@@ -60,7 +64,7 @@ export default function Index() {
             <View className="mb-5">
               <ListHeadings title="Upcoming" />
               <FlatList
-                data={UPCOMING_SUBSCRIPTIONS}
+                data={upcomingSubscriptions}
                 keyExtractor={(item) => item.id}
                 horizontal={true}
                 showsHorizontalScrollIndicator={false}
@@ -73,7 +77,7 @@ export default function Index() {
               />
             </View>
 
-            <ListHeadings title="All Subscriptions" />
+            <ListHeadings title="All Subscriptions" href="/(tabs)/subscription" />
           </React.Fragment>
         )}
         renderItem={({ item }) => (
@@ -88,7 +92,7 @@ export default function Index() {
         visible={isCreateModalVisible}
         onClose={() => setIsCreateModalVisible(false)}
         onCreate={(subscription) => {
-          setSubscriptions((current) => [subscription, ...current]);
+          addSubscription(subscription);
         }}
       />
     </SafeAreaView>
