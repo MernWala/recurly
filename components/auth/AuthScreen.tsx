@@ -1,5 +1,13 @@
 import { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native'
 import { SafeAreaView as RNSafeAreaView } from 'react-native-safe-area-context'
 import { styled } from 'nativewind'
 import { colors } from '@/constants/theme'
@@ -30,13 +38,17 @@ type AuthButtonProps = {
 export function AuthScreen({ title, subtitle, children, footer }: AuthScreenProps) {
   return (
     <SafeAreaView className="auth-safe-area">
-      <ScrollView
-        className="auth-scroll"
-        contentContainerClassName="auth-content"
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       >
-        <View className="flex-1 justify-center">
+        <ScrollView
+          className="auth-scroll"
+          style={{ flex: 1 }}
+          contentContainerClassName="auth-content"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="none"
+        >
           <View className="auth-brand-block">
             <View className="auth-logo-wrap">
               <View className="auth-logo-mark">
@@ -53,8 +65,8 @@ export function AuthScreen({ title, subtitle, children, footer }: AuthScreenProp
 
           <View className="auth-card">{children}</View>
           <View className="auth-link-row">{footer}</View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
