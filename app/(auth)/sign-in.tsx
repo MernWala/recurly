@@ -14,30 +14,26 @@ type SignInStep =
   | 'recovery-email'
   | 'recovery-code'
   | 'new-password'
-type MfaMethod = 'email_code' | 'phone_code' | 'totp' | 'backup_code'
-type SignInMethod = 'email_code' | 'username_password' | 'phone_code'
+type MfaMethod = 'email_code' | 'totp' | 'backup_code'
+type SignInMethod = 'email_code' | 'username_password'
 type FieldErrors = Partial<
   Record<'identifier' | 'password' | 'code' | 'resetEmail' | 'newPassword' | 'confirmPassword', string>
 >
 
-const mfaMethods: MfaMethod[] = ['email_code', 'phone_code', 'totp', 'backup_code']
-const signInMethods: SignInMethod[] = ['email_code', 'username_password', 'phone_code']
+const mfaMethods: MfaMethod[] = ['email_code', 'totp', 'backup_code']
+const signInMethods: SignInMethod[] = ['email_code', 'username_password']
 const signInMethodLabels: Record<SignInMethod, string> = {
   email_code: 'Email code',
   username_password: 'Username',
-  phone_code: 'Phone code',
 }
 const mfaMethodLabels: Record<MfaMethod, string> = {
   email_code: 'Email verification code',
-  phone_code: 'Text message code',
   totp: 'Authenticator app',
   backup_code: 'Backup code',
 }
 const isMfaMethod = (strategy: string): strategy is MfaMethod =>
   mfaMethods.includes(strategy as MfaMethod)
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-const normalizePhoneNumber = (value: string) => value.trim().replace(/[\s().-]/g, '')
-const isValidPhoneNumber = (value: string) => /^\+[1-9]\d{6,14}$/.test(value)
 
 export default function SignInScreen() {
   const { signIn, fetchStatus } = useSignIn()
@@ -96,20 +92,15 @@ export default function SignInScreen() {
   const handleSignIn = async () => {
     setErrorMessage(null)
     const nextErrors: FieldErrors = {}
-    const normalizedIdentifier =
-      signInMethod === 'phone_code' ? normalizePhoneNumber(identifier) : identifier.trim()
+    const normalizedIdentifier = identifier.trim()
 
     if (!normalizedIdentifier) {
       nextErrors.identifier =
         signInMethod === 'email_code'
           ? 'Enter your email address.'
-          : signInMethod === 'phone_code'
-            ? 'Enter your phone number with its country code.'
-            : 'Enter your username.'
+          : 'Enter your username.'
     } else if (signInMethod === 'email_code' && !isValidEmail(normalizedIdentifier)) {
       nextErrors.identifier = 'Enter a valid email address.'
-    } else if (signInMethod === 'phone_code' && !isValidPhoneNumber(normalizedIdentifier)) {
-      nextErrors.identifier = 'Use an international number, such as +1 555 123 4567.'
     }
     if (signInMethod === 'username_password' && !password) {
       nextErrors.password = 'Enter your password.'
@@ -137,10 +128,7 @@ export default function SignInScreen() {
         return
       }
 
-      const { error } =
-        signInMethod === 'email_code'
-          ? await signIn.emailCode.sendCode({ emailAddress: normalizedIdentifier })
-          : await signIn.phoneCode.sendCode({ phoneNumber: normalizedIdentifier })
+      const { error } = await signIn.emailCode.sendCode({ emailAddress: normalizedIdentifier })
       if (error) {
         setErrorMessage(error.message)
         return
@@ -157,12 +145,7 @@ export default function SignInScreen() {
   const resendIdentifierCode = async () => {
     setErrorMessage(null)
     try {
-      const normalizedIdentifier =
-        signInMethod === 'phone_code' ? normalizePhoneNumber(identifier) : identifier.trim()
-      const { error } =
-        signInMethod === 'email_code'
-          ? await signIn.emailCode.sendCode({ emailAddress: normalizedIdentifier })
-          : await signIn.phoneCode.sendCode({ phoneNumber: normalizedIdentifier })
+      const { error } = await signIn.emailCode.sendCode({ emailAddress: identifier.trim() })
       if (error) {
         setErrorMessage(error.message)
         return
@@ -183,10 +166,7 @@ export default function SignInScreen() {
     setFieldErrors({})
 
     try {
-      const { error } =
-        signInMethod === 'email_code'
-          ? await signIn.emailCode.verifyCode({ code: trimmedCode })
-          : await signIn.phoneCode.verifyCode({ code: trimmedCode })
+      const { error } = await signIn.emailCode.verifyCode({ code: trimmedCode })
       if (error) {
         setFieldErrors({ code: error.message })
         return
@@ -209,12 +189,9 @@ export default function SignInScreen() {
     setCode('')
     setMfaMethod(method)
 
-    if (method === 'email_code' || method === 'phone_code') {
+    if (method === 'email_code') {
       try {
-        const result =
-          method === 'email_code'
-            ? await signIn.mfa.sendEmailCode()
-            : await signIn.mfa.sendPhoneCode()
+        const result = await signIn.mfa.sendEmailCode()
         if (result.error) {
           setErrorMessage(result.error.message)
           return
@@ -230,13 +207,10 @@ export default function SignInScreen() {
   }
 
   const resendMfaCode = async () => {
-    if (mfaMethod !== 'email_code' && mfaMethod !== 'phone_code') return
+    if (mfaMethod !== 'email_code') return
     setErrorMessage(null)
     try {
-      const result =
-        mfaMethod === 'email_code'
-          ? await signIn.mfa.sendEmailCode()
-          : await signIn.mfa.sendPhoneCode()
+      const result = await signIn.mfa.sendEmailCode()
       if (result.error) {
         setErrorMessage(result.error.message)
         return
@@ -265,9 +239,6 @@ export default function SignInScreen() {
       switch (mfaMethod) {
         case 'email_code':
           error = (await signIn.mfa.verifyEmailCode({ code: trimmedCode })).error
-          break
-        case 'phone_code':
-          error = (await signIn.mfa.verifyPhoneCode({ code: trimmedCode })).error
           break
         case 'totp':
           error = (await signIn.mfa.verifyTOTP({ code: trimmedCode })).error
@@ -417,7 +388,7 @@ export default function SignInScreen() {
 
   const titleByStep: Record<SignInStep, string> = {
     credentials: 'Welcome back',
-    'identifier-code': signInMethod === 'phone_code' ? 'Check your phone' : 'Check your email',
+    'identifier-code': 'Check your email',
     'mfa-method': 'Verify it’s you',
     'mfa-code': mfaMethod ? mfaMethodLabels[mfaMethod] : 'Verify it’s you',
     'recovery-email': 'Reset your password',
@@ -426,10 +397,7 @@ export default function SignInScreen() {
   }
   const subtitleByStep: Record<SignInStep, string> = {
     credentials: 'Sign in to keep all your subscriptions in one place.',
-    'identifier-code':
-      signInMethod === 'phone_code'
-        ? `Enter the text message code we sent to ${normalizePhoneNumber(identifier)}.`
-        : `Enter the code we sent to ${identifier.trim()}.`,
+    'identifier-code': `Enter the code we sent to ${identifier.trim()}.`,
     'mfa-method': 'Choose a secure way to confirm your identity.',
     'mfa-code': mfaMethod === 'totp'
       ? 'Open your authenticator app and enter the current code.'
@@ -490,65 +458,27 @@ export default function SignInScreen() {
               ))}
             </View>
             <AuthField
-              label={
-                signInMethod === 'email_code'
-                  ? 'Email address'
-                  : signInMethod === 'phone_code'
-                    ? 'Phone number'
-                    : 'Username'
-              }
+              label={signInMethod === 'email_code' ? 'Email address' : 'Username'}
               required
               error={fieldErrors.identifier}
             >
               <TextInput
                 className="auth-input"
-                accessibilityLabel={
-                  signInMethod === 'email_code'
-                    ? 'Email address'
-                    : signInMethod === 'phone_code'
-                      ? 'Phone number with country code'
-                      : 'Username'
-                }
+                accessibilityLabel={signInMethod === 'email_code' ? 'Email address' : 'Username'}
                 autoCapitalize="none"
-                autoComplete={
-                  signInMethod === 'email_code'
-                    ? 'email'
-                    : signInMethod === 'phone_code'
-                      ? 'tel'
-                      : 'username'
-                }
-                textContentType={
-                  signInMethod === 'email_code'
-                    ? 'emailAddress'
-                    : signInMethod === 'phone_code'
-                      ? 'telephoneNumber'
-                      : 'username'
-                }
+                autoComplete={signInMethod === 'email_code' ? 'email' : 'username'}
+                textContentType={signInMethod === 'email_code' ? 'emailAddress' : 'username'}
                 value={identifier}
-                placeholder={
-                  signInMethod === 'email_code'
-                    ? 'you@example.com'
-                    : signInMethod === 'phone_code'
-                      ? '+1 555 123 4567'
-                      : 'Your username'
-                }
+                placeholder={signInMethod === 'email_code' ? 'you@example.com' : 'Your username'}
                 placeholderTextColor={colors.mutedForeground}
                 onChangeText={setIdentifier}
-                keyboardType={
-                  signInMethod === 'email_code'
-                    ? 'email-address'
-                    : signInMethod === 'phone_code'
-                      ? 'phone-pad'
-                      : 'default'
-                }
+                keyboardType={signInMethod === 'email_code' ? 'email-address' : 'default'}
                 returnKeyType={signInMethod === 'username_password' ? 'next' : 'send'}
                 onSubmitEditing={handleSignIn}
               />
             </AuthField>
             {signInMethod === 'email_code' ? (
               <Text className="auth-helper">We’ll email you a one-time sign-in code.</Text>
-            ) : signInMethod === 'phone_code' ? (
-              <Text className="auth-helper">We’ll text you a one-time sign-in code.</Text>
             ) : (
               <AuthField label="Password" required error={fieldErrors.password}>
                 <View className="relative justify-center">
@@ -603,13 +533,13 @@ export default function SignInScreen() {
         {step === 'identifier-code' ? (
           <>
             <AuthField
-              label={signInMethod === 'phone_code' ? 'Text message code' : 'Email sign-in code'}
+              label="Email sign-in code"
               required
               error={fieldErrors.code}
             >
               <TextInput
                 className="auth-input"
-                accessibilityLabel={signInMethod === 'phone_code' ? 'Text message code' : 'Email sign-in code'}
+                accessibilityLabel="Email sign-in code"
                 value={code}
                 placeholder="Enter the code"
                 placeholderTextColor={colors.mutedForeground}
@@ -685,7 +615,7 @@ export default function SignInScreen() {
               />
             </AuthField>
             {errorMessage ? <Text accessibilityRole="alert" className="auth-error">{errorMessage}</Text> : null}
-            {(mfaMethod === 'email_code' || mfaMethod === 'phone_code') ? (
+            {mfaMethod === 'email_code' ? (
               <Pressable
                 accessibilityRole="button"
                 disabled={fetchStatus === 'fetching' || resendCountdown > 0}

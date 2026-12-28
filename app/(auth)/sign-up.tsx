@@ -7,25 +7,20 @@ import { colors } from '@/constants/theme'
 import { AuthButton, AuthField, AuthScreen } from '@/components/auth/AuthScreen'
 
 type SignUpStep = 'details' | 'verification'
-type VerificationTarget = 'email_address' | 'phone_number'
-type FieldErrors = Partial<
-  Record<'username' | 'emailAddress' | 'phoneNumber' | 'password' | 'confirmPassword' | 'code', string>
->
+type FieldErrors = Partial<Record<'firstName' | 'lastName' | 'username' | 'emailAddress' | 'password' | 'confirmPassword' | 'code', string>>
 
 const isValidEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-const normalizePhoneNumber = (value: string) => value.trim().replace(/[\s().-]/g, '')
-const isValidPhoneNumber = (value: string) => /^\+[1-9]\d{6,14}$/.test(value)
 
 export default function SignUpScreen() {
   const { signUp, fetchStatus } = useSignUp()
   const [step, setStep] = useState<SignUpStep>('details')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [emailAddress, setEmailAddress] = useState('')
-  const [phoneNumber, setPhoneNumber] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [code, setCode] = useState('')
-  const [verificationTarget, setVerificationTarget] = useState<VerificationTarget>('email_address')
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const [isConfirmationVisible, setIsConfirmationVisible] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -59,13 +54,9 @@ export default function SignUpScreen() {
     if (error) setErrorMessage(error.message)
   }
 
-  const sendVerificationCode = async (target: VerificationTarget) => {
+  const sendVerificationCode = async () => {
     setErrorMessage(null)
-    setVerificationTarget(target)
-    const { error } =
-      target === 'email_address'
-        ? await signUp.verifications.sendEmailCode()
-        : await signUp.verifications.sendPhoneCode()
+    const { error } = await signUp.verifications.sendEmailCode()
     if (error) {
       setErrorMessage(error.message)
       return false
@@ -75,29 +66,22 @@ export default function SignUpScreen() {
     return true
   }
 
-  const nextVerificationTarget = (): VerificationTarget | null => {
-    if (signUp.unverifiedFields.includes('email_address')) return 'email_address'
-    if (signUp.unverifiedFields.includes('phone_number')) return 'phone_number'
-    return null
-  }
-
   const handleSignUp = async () => {
     setErrorMessage(null)
     const nextErrors: FieldErrors = {}
+    const normalizedFirstName = firstName.trim()
+    const normalizedLastName = lastName.trim()
     const normalizedEmail = emailAddress.trim()
-    const normalizedPhone = normalizePhoneNumber(phoneNumber)
     const normalizedUsername = username.trim()
 
+    if (!normalizedFirstName) nextErrors.firstName = 'Enter your first name.'
+    if (!normalizedLastName) nextErrors.lastName = 'Enter your last name.'
     if (!normalizedUsername) nextErrors.username = 'Choose a username.'
     else if (normalizedUsername.length < 4) nextErrors.username = 'Use at least 4 characters.'
     else if (normalizedUsername.length > 64) nextErrors.username = 'Use no more than 64 characters.'
     else if (/^\d+$/.test(normalizedUsername)) nextErrors.username = 'Your username cannot contain only numbers.'
     if (!normalizedEmail) nextErrors.emailAddress = 'Enter your email address.'
     else if (!isValidEmail(normalizedEmail)) nextErrors.emailAddress = 'Enter a valid email address.'
-    if (!normalizedPhone) nextErrors.phoneNumber = 'Enter your phone number with its country code.'
-    else if (!isValidPhoneNumber(normalizedPhone)) {
-      nextErrors.phoneNumber = 'Use an international number, such as +1 555 123 4567.'
-    }
     if (!password) nextErrors.password = 'Create a password.'
     else if (password.length < 15) nextErrors.password = 'Use at least 15 characters.'
     if (!confirmPassword) nextErrors.confirmPassword = 'Confirm your password.'
@@ -108,8 +92,9 @@ export default function SignUpScreen() {
 
     try {
       const { error } = await signUp.password({
+        firstName: normalizedFirstName,
+        lastName: normalizedLastName,
         emailAddress: normalizedEmail,
-        phoneNumber: normalizedPhone,
         username: normalizedUsername,
         password,
       })
@@ -123,8 +108,7 @@ export default function SignUpScreen() {
         return
       }
 
-      const target = nextVerificationTarget()
-      if (!target) {
+      if (!signUp.unverifiedFields.includes('email_address')) {
         const missingFields = signUp.missingFields
           .map((field) => field.replace(/_/g, ' '))
           .join(', ')
@@ -136,7 +120,7 @@ export default function SignUpScreen() {
         return
       }
 
-      if (await sendVerificationCode(target)) {
+      if (await sendVerificationCode()) {
         setStep('verification')
       }
     } catch (error) {
@@ -154,30 +138,20 @@ export default function SignUpScreen() {
     setFieldErrors({})
 
     try {
-      const { error } =
-        verificationTarget === 'email_address'
-          ? await signUp.verifications.verifyEmailCode({ code: trimmedCode })
-          : await signUp.verifications.verifyPhoneCode({ code: trimmedCode })
+      const { error } = await signUp.verifications.verifyEmailCode({ code: trimmedCode })
       if (error) {
         setFieldErrors({ code: error.message })
         return
       }
 
       if (signUp.status !== 'complete') {
-        const nextTarget = nextVerificationTarget()
-        if (nextTarget && nextTarget !== verificationTarget) {
-          setCode('')
-          await sendVerificationCode(nextTarget)
-          return
-        }
-
         const missingFields = signUp.missingFields
           .map((field) => field.replace(/_/g, ' '))
           .join(', ')
         setErrorMessage(
           missingFields
             ? `We still need: ${missingFields}. Please return and check your details.`
-            : `Your ${verificationTarget === 'email_address' ? 'email' : 'phone'} is verified, but your account is not ready yet. Please try again.`,
+            : 'Your email is verified, but your account is not ready yet. Please try again.',
         )
         return
       }
@@ -191,20 +165,16 @@ export default function SignUpScreen() {
   const returnToDetails = async () => {
     await signUp.reset()
     setStep('details')
-    setVerificationTarget('email_address')
     setCode('')
     setErrorMessage(null)
     setFieldErrors({})
     setResendCountdown(0)
   }
 
-  const targetLabel = verificationTarget === 'email_address' ? 'email' : 'phone number'
-  const title = step === 'verification' ? `Verify your ${targetLabel}` : 'Create your account'
+  const title = step === 'verification' ? 'Verify your email' : 'Create your account'
   const subtitle =
     step === 'verification'
-      ? verificationTarget === 'email_address'
-        ? `Enter the code we sent to ${emailAddress.trim()}.`
-        : `Enter the text message code we sent to ${normalizePhoneNumber(phoneNumber)}.`
+      ? `Enter the code we sent to ${emailAddress.trim()}.`
       : 'Keep your subscriptions organized, all in one place.'
 
   return (
@@ -218,7 +188,7 @@ export default function SignUpScreen() {
             onPress={returnToDetails}
             className="auth-link"
           >
-            Change email or account details
+            <Text>Change email or account details</Text>
           </Pressable>
         ) : (
           <>
@@ -234,13 +204,13 @@ export default function SignUpScreen() {
         {step === 'verification' ? (
           <>
             <AuthField
-              label={verificationTarget === 'email_address' ? 'Email verification code' : 'Text message code'}
+              label="Email verification code"
               required
               error={fieldErrors.code}
             >
               <TextInput
                 className="auth-input"
-                accessibilityLabel={verificationTarget === 'email_address' ? 'Email verification code' : 'Text message code'}
+                accessibilityLabel="Email verification code"
                 value={code}
                 placeholder="Enter the code"
                 placeholderTextColor={colors.mutedForeground}
@@ -257,25 +227,49 @@ export default function SignUpScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={fetchStatus === 'fetching' || resendCountdown > 0}
-              onPress={() => sendVerificationCode(verificationTarget)}
+              onPress={sendVerificationCode}
               className="auth-secondary-button"
             >
               <Text className="auth-secondary-button-text">
                 {resendCountdown > 0
                   ? `Resend code in ${resendCountdown}s`
-                  : verificationTarget === 'email_address'
-                    ? 'Resend email code'
-                    : 'Resend text message'}
+                  : 'Resend email code'}
               </Text>
             </Pressable>
             <AuthButton
-              label={`Verify ${verificationTarget === 'email_address' ? 'email' : 'phone'}`}
+              label="Verify email"
               loading={fetchStatus === 'fetching'}
               onPress={handleVerify}
             />
           </>
         ) : (
           <>
+            <AuthField label="First name" required error={fieldErrors.firstName}>
+              <TextInput
+                className="auth-input"
+                accessibilityLabel="First name"
+                autoComplete="given-name"
+                textContentType="givenName"
+                value={firstName}
+                placeholder="Enter your first name"
+                placeholderTextColor={colors.mutedForeground}
+                onChangeText={setFirstName}
+                returnKeyType="next"
+              />
+            </AuthField>
+            <AuthField label="Last name" required error={fieldErrors.lastName}>
+              <TextInput
+                className="auth-input"
+                accessibilityLabel="Last name"
+                autoComplete="family-name"
+                textContentType="familyName"
+                value={lastName}
+                placeholder="Enter your last name"
+                placeholderTextColor={colors.mutedForeground}
+                onChangeText={setLastName}
+                returnKeyType="next"
+              />
+            </AuthField>
             <AuthField label="Username" required error={fieldErrors.username}>
               <TextInput
                 className="auth-input"
@@ -301,20 +295,6 @@ export default function SignUpScreen() {
                 onChangeText={setEmailAddress}
                 keyboardType="email-address"
                 textContentType="emailAddress"
-                returnKeyType="next"
-              />
-            </AuthField>
-            <AuthField label="Phone number" required error={fieldErrors.phoneNumber}>
-              <TextInput
-                className="auth-input"
-                accessibilityLabel="Phone number with country code"
-                autoComplete="tel"
-                value={phoneNumber}
-                placeholder="+1 555 123 4567"
-                placeholderTextColor={colors.mutedForeground}
-                onChangeText={setPhoneNumber}
-                keyboardType="phone-pad"
-                textContentType="telephoneNumber"
                 returnKeyType="next"
               />
             </AuthField>
