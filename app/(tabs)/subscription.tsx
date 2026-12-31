@@ -36,6 +36,31 @@ const Subscription = () => {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
       >
+        <ScreenTitle title={"Subscriptions"} key={2} />
+        <View className="mb-4 flex-row items-center rounded-2xl border border-border bg-card px-4">
+          <TextInput
+            accessibilityLabel="Search subscriptions"
+            autoCapitalize="none"
+            autoCorrect={false}
+            className="min-w-0 flex-1 py-4 text-base font-sans-medium text-primary"
+            onChangeText={setSearchQuery}
+            placeholder="Search subscriptions"
+            placeholderTextColor="rgba(0, 0, 0, 0.5)"
+            returnKeyType="search"
+            value={searchQuery}
+          />
+          {searchQuery.length > 0 && (
+            <Pressable
+              accessibilityLabel="Clear search"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => setSearchQuery("")}
+            >
+              <Text className="font-sans-semibold text-accent">Clear</Text>
+            </Pressable>
+          )}
+        </View>
+
         <FlatList
           data={filteredSubscriptions}
           keyExtractor={(item) => item.id}
@@ -45,30 +70,6 @@ const Subscription = () => {
           contentContainerClassName="pb-30"
           ListHeaderComponent={
             <View>
-              <ScreenTitle title={"Subscriptions"} key={2} />
-              <View className="mb-4 flex-row items-center rounded-2xl border border-border bg-card px-4">
-                <TextInput
-                  accessibilityLabel="Search subscriptions"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  className="min-w-0 flex-1 py-4 text-base font-sans-medium text-primary"
-                  onChangeText={setSearchQuery}
-                  placeholder="Search subscriptions"
-                  placeholderTextColor="rgba(0, 0, 0, 0.5)"
-                  returnKeyType="search"
-                  value={searchQuery}
-                />
-                {searchQuery.length > 0 && (
-                  <Pressable
-                    accessibilityLabel="Clear search"
-                    accessibilityRole="button"
-                    hitSlop={8}
-                    onPress={() => setSearchQuery("")}
-                  >
-                    <Text className="font-sans-semibold text-accent">Clear</Text>
-                  </Pressable>
-                )}
-              </View>
               <Text className="mb-4 text-sm font-sans-medium text-muted-foreground">
                 {filteredSubscriptions.length} {filteredSubscriptions.length === 1 ? "subscription" : "subscriptions"}
               </Text>

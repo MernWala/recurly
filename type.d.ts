@@ -53,6 +53,17 @@ declare global {
     title: string;
     href?: Href;
   }
+
+  interface SubscriptionHistory {
+    icon: ImageSourcePropType;
+    name: string;
+    eventDate: string;
+    price: number;
+    currency: string;
+    frequency: "Monthly" | "Yearly";
+    color: string;
+    category: string;
+  }
 }
 
 export { };
